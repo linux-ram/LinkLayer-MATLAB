@@ -51,6 +51,7 @@ codegen transceive202 -args {complex(zeros(1408,1)),true,txGain,rxGain,centerFre
 - `DTx/transceive102.m`, `DRx/transceive202.m`: USRP transmit and receive, compiled to MEX with MATLAB Coder
 - `DTx/DTxInitParameters.m`, `DRx/DRxInitParameters.m`: system parameters
 - `DTx/dtxTestsuite.m`, `DRx/drxTestsuite.m`: packet error rate and link latency measurements
+- `GUIMain.m` and `GUIMain.fig`: graphical interface for setting parameters and running experiments, with `HelpGUI.pdf` as its help document. `DTx/dtxMACLayerSlot.m`, `DTx/NetworkObservationScope.m` and `DTx/transceive103.m`: NAV helper scripts for slot-based backoff with virtual carrier sensing, channel energy observation, and the USRP at 192.168.10.3.
 
 ## Citation
 
