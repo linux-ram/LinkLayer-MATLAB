@@ -17,13 +17,9 @@ https://github.com/user-attachments/assets/ae2288fe-7b6a-4dad-8635-855d6af0c08e
 - MATLAB R2015b or similar, with Communications System Toolbox, DSP System Toolbox, the Communications System Toolbox Support Package for USRP Radio, and MATLAB Coder.
 - USRP N210 radios with WBX daughterboards, connected over Ethernet.
 
-The code needs the radios. There is no simulation mode.
-
-Only `transceive102.m` (transmitter) and `transceive202.m` (receiver) are included, which covers the two-node link. `transceive103.m` for the second transmitter in the three-node setup is missing from this repository.
-
 ## Setup
 
-See [SETUP.md](SETUP.md) for the Ubuntu and USRP setup. It was written for MATLAB R2015b and has not been retested on newer releases.
+See [SETUP.md](SETUP.md) for the Ubuntu and USRP setup with MATLAB R2015b.
 
 ## Run it
 

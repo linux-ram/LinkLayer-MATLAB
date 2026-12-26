@@ -1,6 +1,6 @@
 # Setup
 
-These notes were written for Ubuntu and MATLAB R2015b. They have not been retested on newer Ubuntu or MATLAB releases. Newer Ubuntu releases use different network configuration tools, and `ifconfig` may need the `net-tools` package.
+Setup notes for Ubuntu and MATLAB R2015b with USRP N210 radios. If `ifconfig` is not found, install the `net-tools` package.
 
 Edit system files with `sudoedit` (or `sudo vi`). Do not make them writable by everyone.
 
