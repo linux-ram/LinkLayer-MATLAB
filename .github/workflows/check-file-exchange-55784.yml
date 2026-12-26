@@ -1,0 +1,81 @@
+name: Check File Exchange 55784 downloads
+
+on:
+  schedule:
+    - cron: '0 18 1 * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check all-time downloads
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          url='https://www.mathworks.com/matlabcentral/fileexchange/55784-ieee-802-11b-link-layer-code-for-matlab-based-sdr'
+          page="$RUNNER_TEMP/fe55784.html"
+          for attempt in 1 2 3; do
+            if curl -sL --fail --max-time 60 -o "$page" "$url"; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "error: could not fetch $url" >&2
+              exit 1
+            fi
+            sleep 10
+          done
+
+          count=$(python3 - "$page" <<'PY'
+          import html
+          import re
+          import sys
+
+          ALL_TIME = re.compile(r"All time:\s*([0-9][0-9,]*)")
+          BADGE = re.compile(r"^\s*([0-9][0-9,]*)\s+Downloads\s*$", re.M)
+
+          try:
+              with open(sys.argv[1], encoding="utf-8", errors="replace") as f:
+                  text = html.unescape(f.read())
+              if not text.strip():
+                  raise ValueError("empty page")
+              all_time = {int(v.replace(",", "")) for v in ALL_TIME.findall(text)}
+              badge = {int(v.replace(",", "")) for v in BADGE.findall(text)}
+              if len(all_time) > 1:
+                  raise ValueError("conflicting 'All time' values: %s" % sorted(all_time))
+              if all_time:
+                  count = all_time.pop()
+                  if badge and badge != {count}:
+                      raise ValueError("'All time' count %d does not match 'Downloads' badge %s" % (count, sorted(badge)))
+              elif len(badge) == 1:
+                  count = badge.pop()
+              else:
+                  raise ValueError("all-time download count not found on the page")
+          except (OSError, ValueError) as e:
+              sys.exit("error: could not parse File Exchange #55784 download count: %s" % e)
+          print(count)
+          PY
+          )
+          echo "File Exchange #55784 all-time downloads: $count"
+
+          if [ "$count" -lt 1000 ]; then
+            echo "Below 1,000; no issue opened."
+            exit 0
+          fi
+
+          title="File Exchange #55784 reached 1,000 downloads"
+          existing=$(gh issue list --search "File Exchange #55784 reached 1,000 downloads in:title" --state all --json number,title \
+            --jq "[.[] | select(.title == \"$title\")] | length")
+          if [ "$existing" -gt 0 ]; then
+            echo "Issue already exists; not opening another."
+            exit 0
+          fi
+
+          body=$(printf 'File Exchange listing #55784 now has %s all-time downloads.\n\n%s\n\nRemember to list linux-ram/LinkLayer-MATLAB on File Exchange.' "$count" "$url")
+          gh issue create --title "$title" --body "$body"
+          echo "Opened issue: $title"
