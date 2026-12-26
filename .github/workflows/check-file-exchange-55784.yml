@@ -76,6 +76,6 @@ jobs:
             exit 0
           fi
 
-          body=$(printf 'File Exchange listing #55784 now has %s all-time downloads.\n\n%s\n\nRemember to list linux-ram/LinkLayer-MATLAB on File Exchange.' "$count" "$url")
+          body=$(printf 'File Exchange #55784 reached 1,000 downloads. It now has %s all-time downloads.\n\n%s' "$count" "$url")
           gh issue create --title "$title" --body "$body"
           echo "Opened issue: $title"
