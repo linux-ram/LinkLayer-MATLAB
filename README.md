@@ -4,7 +4,13 @@ An IEEE 802.11b link layer (PHY and MAC) written in MATLAB for USRP N210 softwar
 
 The `DTx` folder is the transmitter side and the `DRx` folder is the receiver side. The visual scripts send a small image from the transmitter to the receiver. The test scripts measure packet error rate and link latency.
 
-[![Three-Node Visual Demo](thumbnail.jpg)](https://youtu.be/hE3nQmGtW1E)
+![Experimental setup of the three-node demo: DTx1 sends an image of Yoda and DTx2 sends an image of Darth Vader to the DRx](demo_setup.png)
+
+*Three-node experimental setup: two transmitters (`DTx1` sending Yoda, `DTx2` sending Darth Vader) and one receiver (`DRx`) sharing a channel over CSMA/CA with DATA/ACK exchange.*
+
+https://github.com/user-attachments/assets/9fc91ba9-5bc6-4653-add3-79e91b644566
+
+*Narrated three-node visual demo showing `DTx1` and `DTx2` concurrently transmitting Yoda and Darth Vader to `DRx` over USRP N210 radios.*
 
 ## Requirements
 
@@ -19,7 +25,7 @@ Only `transceive102.m` (transmitter) and `transceive202.m` (receiver) are includ
 
 See [SETUP.md](SETUP.md) for the Ubuntu and USRP setup. It was written for MATLAB R2015b and has not been retested on newer releases.
 
-## Running
+## Run it
 
 1. Load the parameters and build the MEX file for each node. `XXX` is the last three digits of the node's USRP IP address, so node 192.168.10.2 uses `transceive102`.
 
