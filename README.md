@@ -8,7 +8,7 @@ The `DTx` folder is the transmitter side and the `DRx` folder is the receiver si
 
 *Three-node experimental setup: two transmitters (`DTx1` sending Yoda, `DTx2` sending Darth Vader) and one receiver (`DRx`) sharing a channel over CSMA/CA with DATA/ACK exchange.*
 
-https://github.com/user-attachments/assets/9fc91ba9-5bc6-4653-add3-79e91b644566
+https://github.com/user-attachments/assets/ae2288fe-7b6a-4dad-8635-855d6af0c08e
 
 *Narrated three-node visual demo showing `DTx1` and `DTx2` concurrently transmitting Yoda and Darth Vader to `DRx` over USRP N210 radios.*
 
