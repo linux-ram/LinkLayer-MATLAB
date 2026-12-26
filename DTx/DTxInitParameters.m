@@ -1,145 +1,130 @@
-%% 802.11b PHY Initialization
+%% 802.11b PHY and MAC Initialization for the Transmitter (DTx)
+% Edit the default values here. Values chosen in GUIMain or in a test suite
+% replace the defaults that are read with getParam().
+
 % setting global variables
 global spreadFactor numPayloadBits numMpduBits numUsrpBits numMacHdrBits usrpFrameLength ...
-    halfUsrpFrameLength doubleUsrpFrameLength numBits80211b ...
-    halfSamples80211b samplingRate crosscorr_thresh choice l numSuperFrameBits ...
-    numSuperBits numFcsBits numPhyHdrBits upFactor numSuperSamples80211b ...
-    halfSuperSamples80211b numAckBits DIFS cMin energyThreshold intFactor ...
-    txGain rxGain centerFreqTx centerFreqRx decFactor numPackets vm ...
-    numPayloadOctets
+    halfUsrpFrameLength doubleUsrpFrameLength samplingRate crosscorr_thresh choice l ...
+    numSuperBits numFcsBits numPhyHdrBits numAckBits numCtsBits DIFS cMin energyThreshold ...
+    intFactor txGain rxGain centerFreqTx centerFreqRx decFactor numPackets vm ...
+    numPayloadOctets vcsChoice macChoice DIFS_Slots BEB_Slots BEB_Choice numMaxRetransmit ...
+    vcsFlag vcs_Slots numCtsSlots numTurnSlots slotTime to toa userParams
 
+% choice: 1 for random binary data of length l, 2 for image selection
+if isempty(choice), choice = 1; end
 
 % vm:  Verbose Mode: Displays additional text describing DTx actions
-if choice == 1
-    vm  = logical(true(1));
-else
-    vm  = logical(false(1));
-    % numPayloadOctets: number of payload octets; for choice 2
-    numPayloadOctets = 2012;
-end
+vm = logical(getParam('vm',choice==1));
 
+%% PHY Parameters
 % numPackets: number of desired packets, if choice 1
-numPackets = 5;
-% numPayloadBits: number of payload bits			
+numPackets = getParam('numPackets',5);
+% numPayloadOctets: number of octets for payload per frame
+numPayloadOctets = getParam('numPayloadOctets',2012);
+% numPayloadBits: number of payload bits
 numPayloadBits = 8*numPayloadOctets;
-% length of binary data, leave blank or 0 for choice 2
+% l: length of binary data, if choice 1
 l = numPayloadBits*numPackets;
 
 % adcRate: ADC Rate
-adcRate = 100e6; 
-% intFactor: USRP Interpolation Rate  				
-intFactor = 500;   
-% % decFactor: Decimation Factor
-decFactor = 500;
-% txGain: Tranmitter Gain used in transceive()
-txGain = 30;
+adcRate = 100e6;
+% intFactor: USRP Interpolation Rate
+intFactor = getParam('intFactor',500);
+% decFactor: Decimation Factor
+decFactor = getParam('decFactor',500);
+% txGain: Transmitter Gain used in transceive()
+txGain = getParam('txGain',30);
 % rxGain: Receiver Gain used in transceive()
-rxGain = 20;
-% Tx Center Frequency
-centerFreqTx = 1.284e9;
-% Rx Center Frequency
-centerFreqRx = 1.284e9;
-% upFactor: RCF Upsampling Factor				
+rxGain = getParam('rxGain',20);
+% centerFreqTx: Tx Center Frequency
+centerFreqTx = getParam('centerFreqTx',1.284e9);
+% centerFreqRx: Rx Center Frequency
+centerFreqRx = getParam('centerFreqRx',1.284e9);
+% swapFreqFlag: 1 to listen on the Tx Center Frequency, 0 to listen on the Rx
+%      Center Frequency
+swapFreqFlag = 0;
+% upFactor: RCF Upsampling Factor
 upFactor = 2;
-% spreadFactor: DSSS Spreading Factor     				
+% spreadFactor: DSSS Spreading Factor
 spreadFactor = 11;
-% cfeFreqResolution: CFE Frequency Resolution				
-cfeFreqResolution = 100;			
 
-% numPayloadOctets: number of octets for payload per frame
-%numPayloadOctets = 96;
-% numPhyHdrBits: number of bits in PHY Header
+%% Frame Sizes
+% numPhyHdrBits: number of bits in PHY Header (128 SYNC + 16 SFD + 48 PLCP)
 numPhyHdrBits = 192;
-% numSyncBits: number of SYNC bits
-numSyncBits = 128;
-% numSfdHeaderBits: number of SFD+header bits (64PHY + 64 MAC)				
-numSfdHeaderBits = 128;
-
-
-% numFcsBits: number of FCS bits			
+% numFcsBits: number of FCS bits
 numFcsBits = 32;
-% numUsrpBits: number of USRP bits				
+% numUsrpBits: number of 802.11b bits in one USRP frame
 numUsrpBits = 64;
-% numFrameCtlBits: number frame control bits
-numFrameCtlBits = 16;
-% numDurationIdBits: number of duration id bits
-numDurationIdBits = 16;
-% numAddress1Bits: number address1 bits
-numAddress1Bits = 48;
-% numAddress2Bits: number of address 2 bits
-numAddress2Bits = 48;
-% numAddress3Bits: number of address 3 bits
-numAddress3Bits = 48;
-% numSequenceCtlBits: number of sequence control bits
-numSequenceCtlBits = 16;
-% numAddress4Bits: number of address 4 bits
-numAddress4Bits = 48;
-% numMacHdrBits: Number of bits in MAC Header
-numMacHdrBits = numFrameCtlBits+numDurationIdBits+numAddress1Bits+numAddress2Bits+numAddress3Bits+numSequenceCtlBits+numAddress4Bits;
+% numMacHdrBits: number of bits in the DATA MAC Header: Frame Control,
+%      Duration/ID, Address 1, Address 2, Address 3, Sequence Control, Address 4
+numMacHdrBits = 16+16+48+48+48+16+48;
 % numMpduBits: MAC Hdr+Payload+FCS
-numMpduBits = numMacHdrBits + numPayloadBits + numFcsBits;
-% numBits80211b: bits per 802.11b frame = #preamble bits + #header bits + #Payload bits + #FCS bits						
-numBits80211b = numPhyHdrBits+numMpduBits;
-% numSuperBits: value of bits to append to total 80211b frams, to meet req
+numMpduBits = numMacHdrBits+numPayloadBits+numFcsBits;
+% numSuperBits: number of padding bits appended after the FCS
 numSuperBits = 16;
-% numSuperFrameBits: append 16 zeros to satisfy USRP frame 'multiples of 64bit' requirement
-numSuperFrameBits = numBits80211b+numSuperBits;
-% numOctets80211b: Octets in our 802.11b frame
-numOctets80211b = numBits80211b/8; 
-% numOctetsSuperFrame: Octets in our Superframe
-numOctetsSuperFrame = numSuperFrameBits/8; 
-
-% ACK size
-% numAckBits: number of bits in the ACK
+% numAckBits, numCtsBits: number of bits in the ACK and in the CTS
 numAckBits = 112;
+numCtsBits = 112;
 
 %% Derived PHY Parameters
-% samplingRate: samplnig rate ADC Rate/ USRP Interpolation Rate
+% samplingRate: sampling rate = ADC Rate/USRP Interpolation Rate
 samplingRate = adcRate/intFactor;
-% fftSize: Sampling Rate/ CFEFrequencyResolution	
-fftSize = samplingRate/cfeFreqResolution;
-% usrpFrameLength: samples per USRP frame rate. Each bit is mapped to 22 samples 
+% usrpFrameLength: samples per USRP frame. Each bit is mapped to 22 samples
 usrpFrameLength = numUsrpBits*upFactor*spreadFactor;
 % halfUsrpFrameLength: usrpFrameLength/2
 halfUsrpFrameLength = usrpFrameLength/2;
 % doubleUsrpFrameLength: usrpFrameLength*2
-doubleUsrpFrameLength = usrpFrameLength*2;	
+doubleUsrpFrameLength = usrpFrameLength*2;
 
 %% MAC Parameters
-%DIFS = 5 millisec for each Frame
+% vcsChoice: 0 for DATA/ACK exchanges, 1 for RTS/CTS/DATA/ACK exchanges
+vcsChoice = logical(getParam('vcsChoice',0));
+% macChoice: 0 for the medium access timed in seconds (dtxMACLayer), 1 for the
+%      medium access timed in slots (dtxMACLayerSlot). RTS/CTS uses slots.
+macChoice = logical(getParam('macChoice',0)) || vcsChoice;
+% energyThreshold: Energy in one USRP frame above which the channel is busy.
+%      NetworkObservationScope measures a value for the current setup.
+energyThreshold = getParam('energyThreshold',5);
+
+% Medium access timed in seconds
+% DIFS: time in seconds the channel must be idle before backoff
 DIFS = 0.75;
-%cmin: minimum contention window size
+% cMin: backoff time unit in seconds
 cMin = 0.5;
-%Energy Threshold
-energyThreshold = 5;
-% energyThreshold = energyThresholdEstimate(usrpFrameLength, txGain, rxGain, centerFreqTx, centerFreqRx, intFactor, decFactor);
 
+% Medium access timed in slots
+% slotTime: duration of one slot (one USRP frame) in seconds
+slotTime = usrpFrameLength/samplingRate;
+% DIFS_Slots: slots the channel must be idle before backoff
+DIFS_Slots = getParam('DIFS_Slots',3);
+% BEB_Choice: 1 for Binary Exponential Backoff (BEB), 0 for linear backoff
+BEB_Choice = getParam('BEB_Choice',1);
+% BEB_Slots: Random Backoff window for the first attempt, in slots
+if BEB_Choice == 1
+    BEB_Slots = getParam('BEB_Slots',31);
+else
+    BEB_Slots = getParam('BEB_Slots',50);
+end
+% numMaxRetransmit: Maximum number of times the DTx retransmits a packet
+numMaxRetransmit = getParam('numMaxRetransmit',3);
 
-%% Derived System Parameters
-%USRP/802.11b frame
-% numSamples80211b: samples per 802.11b frame
-numSamples80211b = numBits80211b*upFactor*spreadFactor;
-% halfSamples80211b: numSamples80211b/2
-halfSamples80211b = numSamples80211b/2;
-% numSamplesUsrp: samples per USRP frame = USRP frame rate
-numSamplesUsrp = usrpFrameLength;	
+% Virtual carrier sensing
+% vcsFlag: Set when another station has reserved the channel using RTS/CTS
+vcsFlag = false;
+% vcs_Slots: Network Allocation Vector (NAV): slots the channel is reserved
+vcs_Slots = 0;
+% numCtsSlots: slots taken by the CTS
+numCtsSlots = ceil((numPhyHdrBits+numCtsBits+numSuperBits)/numUsrpBits);
+% numTurnSlots: slots allowed for a station to switch between Rx and Tx
+numTurnSlots = 4;
 
-%Derivations for Super80211bFrame (80211b bits padded with 16 bits)
-% numSamples80211b: samples per 802.11b frame
-numSuperSamples80211b = numSuperFrameBits*upFactor*spreadFactor;
-% halfSamples80211b: numSamples80211b/2
-halfSuperSamples80211b = numSuperSamples80211b/2;
+%% Detection and Timeouts
+% crosscorr_thresh: cross correlation threshold for preamble detection
+crosscorr_thresh = getParam('crosscorr_thresh',0.2);
+% to:  Timeout: #iterations to wait on one packet before moving to the next
+to  = uint32(getParam('to',9000));
+% toa: Timeout ACK: #iterations to wait for an ACK or a CTS before resending
+toa = uint32(getParam('toa',3000));
 
-%Slot Time
-% slotTime: milisecond value of USRP Frame Length
-slotTime = usrpFrameLength/samplingRate;	
-
-%Preamble Detection
-% crosscorr_thresh: cross correlation threshold value
-crosscorr_thresh = 0.2;
-
-%Time Out
-% to:  Timeout: The #iterations of the main loop to wait before exiting.
-to  = uint32(9000);
-% toa: Timeout ACK: #iterations to wait for an ACK before resending DATA
-toa = uint32(3000);
+% The chosen values apply to this run only
+userParams = [];
